@@ -1,5 +1,6 @@
 pluginManagement {
     repositories {
+        mavenLocal()
         mavenCentral()
         gradlePluginPortal()
         maven("https://maven.kikugie.dev/releases")
@@ -12,7 +13,7 @@ pluginManagement {
 }
 
 plugins {
-    id("gg.meza.stonecraft") version "1.10.+"
+    id("gg.meza.stonecraft") version "1.14.3"
     id("dev.kikugie.stonecutter") version "0.9+"
 }
 
@@ -36,6 +37,7 @@ stonecutter {
         mc("1.21.6", "forge")
         mc("1.21.9", "forge", "neoforge")
         mc("26.1", "neoforge", "fabric")
+        mc("26.3", "neoforge", "forge", "fabric")
 
         vcsVersion = "1.20.1-forge"
     }

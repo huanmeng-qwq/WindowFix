@@ -1,8 +1,15 @@
 package me.huanmeng.windowfix;
 
 import net.minecraft.client.Minecraft;
+/*? if (< 26.3) {*/
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.glfw.GLFWNativeWin32;
+/*?} else {*/
+/*import org.lwjgl.sdl.SDL_Event;
+import org.lwjgl.sdl.SDLEvents;
+import org.lwjgl.sdl.SDLProperties;
+import org.lwjgl.sdl.SDLVideo;
+*//*?}*/
 import org.lwjgl.system.APIUtil;
 import org.lwjgl.system.JNI;
 import org.lwjgl.system.MemoryStack;
@@ -26,6 +33,10 @@ public final class WindowMessageFix {
     private static final long PFN_GET_SYSTEM_MENU = resolveFunctionAddress("GetSystemMenu");
     private static final long PFN_GET_MENU_INFO = resolveFunctionAddress("GetMenuInfo");
     private static final long PFN_SET_MENU_INFO = resolveFunctionAddress("SetMenuInfo");
+
+    /*? if (>= 26.3) {*/
+    /*private static int emptyEventType = -1;
+    *//*?}*/
 
     private static boolean installAttempted;
     private static boolean installed;
@@ -59,7 +70,12 @@ public final class WindowMessageFix {
             return;
         }
 
+        /*? if (>= 26.3) {*/
+        /*long hwnd = SDLProperties.SDL_GetPointerProperty(
+            SDLVideo.SDL_GetWindowProperties(glfwWindow), SDLVideo.SDL_PROP_WINDOW_WIN32_HWND_POINTER, 0L);
+        *//*?} else {*/
         long hwnd = GLFWNativeWin32.glfwGetWin32Window(glfwWindow);
+        /*?}*/
         if (hwnd == 0L) {
             return;
         }
@@ -222,12 +238,28 @@ public final class WindowMessageFix {
 
     private static void postEmptyEvent() {
         try {
+            /*? if (>= 26.3) {*/
+            /*if (emptyEventType < 0) {
+                emptyEventType = SDLEvents.SDL_RegisterEvents(1);
+            }
+            if (emptyEventType < 0) {
+                throw new IllegalStateException("SDL_RegisterEvents failed to allocate an empty event type.");
+            }
+            try (MemoryStack stack = MemoryStack.stackPush()) {
+                SDL_Event event = SDL_Event.calloc(stack);
+                event.type(emptyEventType);
+                if (!SDLEvents.SDL_PushEvent(event)) {
+                    throw new IllegalStateException("SDL_PushEvent failed.");
+                }
+            }
+            *//*?} else {*/
             GLFW.glfwPostEmptyEvent();
+            /*?}*/
         } catch (Throwable throwable) {
             if (!callbackFailureLogged) {
                 callbackFailureLogged = true;
                 try {
-                    Windowfix.LOGGER.error("Failed to wake the GLFW event loop from the Win32 window hook.", throwable);
+                    Windowfix.LOGGER.error("Failed to wake the event loop from the Win32 window hook.", throwable);
                 } catch (Throwable ignored) {
                 }
             }
