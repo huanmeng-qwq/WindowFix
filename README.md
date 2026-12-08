@@ -8,6 +8,7 @@ WindowFix addresses a Windows-specific Minecraft issue where interacting with th
 
 - Minecraft `1.20.x ~ 26.x`
 - Windows client
+- macOS client
 
 ## Configuration
 
@@ -52,8 +53,9 @@ Search these in `latest.log`:
 
 - `Installed Win32 window hook for system menu freeze workaround.`
 - `Enabled MNS_MODELESS on system menu.`
+- `Enabled experimental macOS event wakeup`
+- `macOS client tick has stalled` (includes the client thread stack)
 
 ## Known Limitations
 
-- Windows-only behavior.
-- In native compatibility mode, brief hitching may still happen depending on system window management behavior.
+- In Windows, native compatibility mode, brief hitching may still happen depending on system window management behavior.

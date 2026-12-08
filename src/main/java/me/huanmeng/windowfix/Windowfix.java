@@ -64,7 +64,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
     /*? if forge {*/
 
     /*public Windowfix() {
-        if (!isWindows()) return;
+        if (!isWindows() && !isMac()) return;
         //noinspection removal
         ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, WindowfixConfig.SPEC);
         if (FMLEnvironment.dist == Dist.CLIENT) {
@@ -79,12 +79,12 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
     /^? if <= 1.21.5 {^/
     /^private static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase == TickEvent.Phase.END) {
-            WindowMessageFix.tryInstall();
+            applyMessageFix();
         }
     }
     ^//^?} else {^/
     public void onClientTick(TickEvent.ClientTickEvent.Post event) {
-        WindowMessageFix.tryInstall();
+        applyMessageFix();
     }
     /^?}^/
     *//*?}*/
@@ -92,7 +92,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
     /*? if neoforge && <1.20.5 {*/
     
     /*public Windowfix(IEventBus modEventBus) {
-        if (!isWindows()) return;
+        if (!isWindows() && !isMac()) return;
         ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, WindowfixConfig.SPEC);
         if (FMLEnvironment.dist == Dist.CLIENT) {
             NeoForge.EVENT_BUS.addListener(Windowfix::onClientTick);
@@ -101,7 +101,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 
     private static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase == TickEvent.Phase.END) {
-            WindowMessageFix.tryInstall();
+            applyMessageFix();
         }
     }
     *//*?}*/
@@ -109,7 +109,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
     /*? if neoforge && >=1.20.5 {*/
     
     public Windowfix(IEventBus modEventBus, ModContainer modContainer) {
-        if (!isWindows()) return;
+        if (!isWindows() && !isMac()) return;
         modContainer.registerConfig(ModConfig.Type.CLIENT, WindowfixConfig.SPEC);
         /*? if neoforge && <= 1.21.8 {*/
         /*if (FMLEnvironment.dist == Dist.CLIENT) {
@@ -123,26 +123,39 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
     }
 
     private static void onClientTick(ClientTickEvent.Post event) {
-        WindowMessageFix.tryInstall();
+        applyMessageFix();
     }
     /*?}*/
 
     /*? if fabric {*/
     /*@Override
     public void onInitializeClient() {
-        if (!isWindows()) return;
+        if (!isWindows() && !isMac()) return;
         WindowfixConfig.load();
         ClientTickEvents.END_CLIENT_TICK.register(Windowfix::onClientTick);
     }
 
     private static void onClientTick(Minecraft e) {
-        WindowMessageFix.tryInstall();
+        applyMessageFix();
     }
 
     *//*?}*/
 
+    private static void applyMessageFix() {
+        if (isMac()) {
+            MacMessageFix.tryInstall();
+        } else if (isWindows()) {
+            WindowMessageFix.tryInstall();
+        }
+    }
+
+    public static boolean isMac() {
+        String osName = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
+        return osName.contains("mac") || osName.contains("darwin");
+    }
+
     public static boolean isWindows() {
         String osName = System.getProperty("os.name", "");
-        return osName.toLowerCase(Locale.ROOT).contains("win");
+        return osName.toLowerCase(Locale.ROOT).startsWith("windows");
     }
 }

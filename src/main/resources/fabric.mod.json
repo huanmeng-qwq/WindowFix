@@ -20,6 +20,7 @@
     ]
   },
   "mixins": [
+    "windowfix.mixins.json"
   ],
   "depends": {
     "minecraft": "*"

@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "package": "me.huanmeng.windowfix.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "client": [
+    "MacMinecraftMixin",
+    "MacRenderSystemMixin",
+    "MacSDLEventHandlerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

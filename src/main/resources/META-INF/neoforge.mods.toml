@@ -9,3 +9,6 @@ version = "${version}"
 displayName = "${name}"
 authors = "huanmeng_qwq"
 description = '''${description}'''
+
+[[mixins]]
+config = "windowfix.mixins.json"

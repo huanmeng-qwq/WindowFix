@@ -8,6 +8,7 @@
 
 - Minecraft `1.20.x ~ 26.x`
 - Windows 客户端
+- macOS 客户端
 
 ## 配置
 
@@ -52,8 +53,9 @@ Windows:
 
 - `Installed Win32 window hook for system menu freeze workaround.`
 - `Enabled MNS_MODELESS on system menu.`
+- `Enabled experimental macOS event wakeup`
+- `macOS client tick has stalled`（包含客户端线程栈）
 
 ## 已知限制
 
-- 仅对 Windows 生效。
-- 原生兼容模式受系统环境和窗口管理行为影响，如仍出现卡住，建议切回 `blockTitleBarSystemMenu = true`。
+- Windows系统下，原生兼容模式受系统环境和窗口管理行为影响，如仍出现卡住，建议切回 `blockTitleBarSystemMenu = true`。
