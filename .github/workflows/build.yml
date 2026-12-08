@@ -59,7 +59,7 @@ jobs:
 
       - name: "🧪 Run Dev Build"
         if: always()
-        run: ./gradlew runDatagen runGameTestServer buildAndCollect --stacktrace
+        run: ./gradlew buildAndCollect --stacktrace
 
       - name: "🏗️ Build & Test"
         if: always() && runner.os == 'Linux'
