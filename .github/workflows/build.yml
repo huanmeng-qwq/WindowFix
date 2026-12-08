@@ -24,7 +24,11 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - name: "⬇️ Checkout"
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -58,7 +62,7 @@ jobs:
         run: ./gradlew runDatagen runGameTestServer buildAndCollect --stacktrace
 
       - name: "🏗️ Build & Test"
-        if: always()
+        if: always() && runner.os == 'Linux'
         uses: cycjimmy/semantic-release-action@b12c8f6015dc215fe37bc154d4ad456dd3833c90 # v6.0.0
         env:
           GH_TOKEN: ${{ github.token }}
@@ -76,7 +80,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: Artifacts
+          name: Artifacts-${{ matrix.os }}
           path: |
             build/libs/*.jar
             build/reports/**/*
