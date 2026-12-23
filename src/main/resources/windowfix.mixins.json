@@ -1,11 +1,13 @@
 {
   "required": true,
   "package": "me.huanmeng.windowfix.mixin",
+  "plugin": "me.huanmeng.windowfix.WindowMixinPlugin",
   "compatibilityLevel": "JAVA_17",
   "client": [
-    "MacMinecraftMixin",
-    "MacRenderSystemMixin",
-    "MacSDLEventHandlerMixin"
+    "GlfwPollInvoker",
+    "WindowEventLoopMixin",
+    "RenderSystemMixin",
+    "SDLEventHandlerMixin"
   ],
   "injectors": {
     "defaultRequire": 1

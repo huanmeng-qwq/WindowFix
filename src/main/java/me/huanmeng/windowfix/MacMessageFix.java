@@ -135,21 +135,29 @@ public final class MacMessageFix {
         }
     }
 
-    public static void beginMainLoopPoll(Runnable frame) {
-        if (Windowfix.isMac() && !frameDriverFailed) {
+    public static boolean canDriveCocoaFrames() {
+        return MacMenuDiagnostics.hasFrameTimer() && !stopped && !frameDriverFailed;
+    }
+
+    public static void pollWithCocoaFrames(Runnable poll, Runnable frame) {
+        boolean driveFrames = canDriveCocoaFrames();
+        if (driveFrames) {
             pollStartedNanos = System.nanoTime();
             pollThread = Thread.currentThread();
             trackingFrames = 0;
             cocoaFrame = frame;
         }
-    }
-
-    public static void endMainLoopPoll() {
-        cocoaFrame = null;
-        if (trackingFrames > 0) {
-            Windowfix.LOGGER.info("[WindowFix] Cocoa tracking loop returned after {} frame updates.", trackingFrames);
+        try {
+            poll.run();
+        } finally {
+            if (driveFrames) {
+                cocoaFrame = null;
+                pollThread = null;
+                if (trackingFrames > 0) {
+                    Windowfix.LOGGER.info("[WindowFix] Cocoa tracking loop returned after {} frame updates.", trackingFrames);
+                }
+            }
         }
-        pollThread = null;
     }
 
     public static boolean isCocoaFrameRunning() {

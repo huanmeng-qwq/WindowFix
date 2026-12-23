@@ -8,6 +8,7 @@ import java.nio.file.StandardCopyOption;
 /** Optional Cocoa diagnostics, isolated from the platform-independent mod entry point. */
 final class MacMenuDiagnostics {
     private static boolean available;
+    private static volatile boolean frameTimerInstalled;
     private static volatile String state = "Cocoa diagnostics unavailable";
 
     private MacMenuDiagnostics() {
@@ -19,10 +20,7 @@ final class MacMenuDiagnostics {
             if (override != null && !override.isBlank()) {
                 System.load(Path.of(override).toAbsolutePath().toString());
             } else {
-                String arch = System.getProperty("os.arch", "");
-                arch = arch.equals("aarch64") || arch.equals("arm64") ? "arm64"
-                    : arch.equals("amd64") || arch.equals("x86_64") ? "x86_64" : arch;
-                String resource = "/windowfix/native/macos-" + arch + "/libwindowfix_menu.dylib";
+                String resource = "/windowfix/native/macos/libwindowfix_menu.dylib";
                 try (InputStream input = MacMenuDiagnostics.class.getResourceAsStream(resource)) {
                     if (input == null) {
                         Windowfix.LOGGER.warn("Cocoa menu diagnostics unavailable: native library {} is missing. "
@@ -49,16 +47,19 @@ final class MacMenuDiagnostics {
     static void installFrameTimer() {
         if (available) {
             try {
-                /*? if (>= 26.3) {*/
                 if (!installFrameTimerNative()) {
                     throw new IllegalStateException("Cocoa tracking frame timer installation failed.");
                 }
+                frameTimerInstalled = true;
                 Windowfix.LOGGER.info("Enabled Cocoa tracking frame driver (30 FPS).");
-                /*?}*/
             } catch (Throwable throwable) {
                 Windowfix.LOGGER.warn("Cocoa tracking frame driver unavailable; keeping diagnostics.", throwable);
             }
         }
+    }
+
+    static boolean hasFrameTimer() {
+        return frameTimerInstalled;
     }
 
     private static native boolean installFrameTimerNative();
@@ -77,6 +78,7 @@ final class MacMenuDiagnostics {
     }
 
     static void stop() {
+        frameTimerInstalled = false;
         if (available) {
             available = false;
             stopNative();

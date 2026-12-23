@@ -145,7 +145,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
         if (isMac()) {
             MacMessageFix.tryInstall();
         } else if (isWindows()) {
-            WindowMessageFix.tryInstall();
+            Win32MessageFix.tryInstall();
         }
     }
 

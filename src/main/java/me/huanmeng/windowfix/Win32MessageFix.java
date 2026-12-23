@@ -18,7 +18,7 @@ import org.lwjgl.system.Pointer;
 import org.lwjgl.system.windows.User32;
 import org.lwjgl.system.windows.WindowProc;
 
-public final class WindowMessageFix {
+public final class Win32MessageFix {
     private static final long SYS_COMMAND_MASK = 0xFFF0L;
     private static final int MIM_STYLE = 0x00000010;
     private static final int MNS_MODELESS = 0x40000000;
@@ -33,6 +33,7 @@ public final class WindowMessageFix {
     private static final long PFN_GET_SYSTEM_MENU = resolveFunctionAddress("GetSystemMenu");
     private static final long PFN_GET_MENU_INFO = resolveFunctionAddress("GetMenuInfo");
     private static final long PFN_SET_MENU_INFO = resolveFunctionAddress("SetMenuInfo");
+    private static final Win32TrackingFrames TRACKING_FRAMES = new Win32TrackingFrames();
 
     /*? if (>= 26.3) {*/
     private static int emptyEventType = -1;
@@ -45,7 +46,7 @@ public final class WindowMessageFix {
     private static long originalWindowProc;
     private static WindowProc hookProc;
 
-    private WindowMessageFix() {
+    private Win32MessageFix() {
     }
 
     public static void tryInstall() {
@@ -81,7 +82,7 @@ public final class WindowMessageFix {
         }
 
         try {
-            hookProc = WindowProc.create(WindowMessageFix::dispatchMessage);
+            hookProc = WindowProc.create(Win32MessageFix::dispatchMessage);
             //? if >= 26.1 {
             originalWindowProc = User32.SetWindowLongPtr(null, hwnd, User32.GWL_WNDPROC, hookProc.address());
             //? } else
@@ -107,6 +108,26 @@ public final class WindowMessageFix {
         return Windowfix.isWindows();
     }
 
+    static boolean canDriveTrackingFrames() {
+        return installed && TRACKING_FRAMES.isAvailable();
+    }
+
+    static void pollWithTrackingFrames(Runnable poll, Runnable frame) {
+        if (canDriveTrackingFrames()) {
+            TRACKING_FRAMES.poll(poll, () -> {
+                if (Minecraft.getInstance().isRunning()) {
+                    frame.run();
+                }
+            });
+        } else {
+            poll.run();
+        }
+    }
+
+    static boolean isTrackingFrameRunning() {
+        return TRACKING_FRAMES.isFrameRunning();
+    }
+
     private static long dispatchMessage(long hwnd, int message, long wParam, long lParam) {
         try {
             return handleMessage(hwnd, message, wParam, lParam);
@@ -123,6 +144,10 @@ public final class WindowMessageFix {
     }
 
     private static long handleMessage(long hwnd, int message, long wParam, long lParam) {
+        if (TRACKING_FRAMES.handleMessage(hwnd, message, wParam)) {
+            return 0L;
+        }
+
         boolean blockMenu = WindowfixConfig.shouldBlockTitlebarSystemMenu();
         if (!blockMenu) {
             configureSystemMenuModeless(hwnd);
@@ -144,7 +169,12 @@ public final class WindowMessageFix {
             }
         }
 
-        long result = callOriginal(hwnd, message, wParam, lParam);
+        if (message == User32.WM_NCDESTROY) {
+            TRACKING_FRAMES.windowDestroyed(hwnd);
+        }
+        long result = startsNativeTracking(message, wParam, command)
+            ? TRACKING_FRAMES.track(hwnd, () -> callOriginal(hwnd, message, wParam, lParam))
+            : callOriginal(hwnd, message, wParam, lParam);
 
         if (message == User32.WM_NCDESTROY) {
             resetHookState();
@@ -168,6 +198,15 @@ public final class WindowMessageFix {
         }
 
         return result;
+    }
+
+    static boolean startsNativeTracking(int message, long hitTest, long command) {
+        if (message == User32.WM_SYSCOMMAND) {
+            return command == User32.SC_MOVE || command == User32.SC_SIZE;
+        }
+        return message == User32.WM_NCLBUTTONDOWN && (hitTest == User32.HTCAPTION
+            || hitTest == User32.HTMINBUTTON || hitTest == User32.HTMAXBUTTON || hitTest == User32.HTCLOSE
+            || hitTest >= User32.HTSIZEFIRST && hitTest <= User32.HTSIZELAST);
     }
 
     private static long callOriginal(long hwnd, int message, long wParam, long lParam) {
@@ -197,6 +236,7 @@ public final class WindowMessageFix {
             long menuInfo = stack.nmalloc(Pointer.POINTER_SIZE, MENUINFO_SIZEOF);
             MemoryUtil.memSet(menuInfo, 0, MENUINFO_SIZEOF);
             MemoryUtil.memPutInt(menuInfo + MENUINFO_CB_SIZE, MENUINFO_SIZEOF);
+            MemoryUtil.memPutInt(menuInfo + MENUINFO_FMASK, MIM_STYLE);
 
             if (JNI.callPPI(menuHandle, menuInfo, PFN_GET_MENU_INFO) == 0) {
                 Windowfix.LOGGER.warn("GetMenuInfo failed, keep default menu behavior.");
@@ -208,7 +248,6 @@ public final class WindowMessageFix {
                 return;
             }
 
-            MemoryUtil.memPutInt(menuInfo + MENUINFO_FMASK, MIM_STYLE);
             MemoryUtil.memPutInt(menuInfo + MENUINFO_DWSTYLE, style | MNS_MODELESS);
 
             if (JNI.callPPI(menuHandle, menuInfo, PFN_SET_MENU_INFO) == 0) {

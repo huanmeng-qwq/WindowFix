@@ -2,60 +2,54 @@
 
 [English](README.md) | [简体中文](README_ZH_CN.md)
 
-用于修复 Minecraft 在 Windows 下，操作窗口标题栏系统菜单（右键标题栏、最小化、恢复等）后可能出现的主循环挂起/卡住问题。
+WindowFix 让 Minecraft 客户端在 Windows 和 macOS 的原生窗口交互期间继续更新。
 
-## 适用环境
+## 窗口行为
 
+- **Windows** 当操作窗口时，游戏主循环会继续运行。
+- **macOS** 使用 Cocoa 库在系统跟踪窗口交互期间更新游戏帧。
 - Minecraft `1.20.x ~ 26.x`
-- Windows 客户端
-- macOS 客户端
 
 ## 配置
 
-启动一次游戏后会生成配置文件：
+首次启动游戏后会生成配置文件。
 
-`config/windowfix-client.toml`
+- Fabric 使用 `config/windowfix.json`，配置示例为 `{"blockTitleBarSystemMenu": false}`。
+- Forge 和 NeoForge 使用 `config/windowfix-client.toml`，配置示例为 `blockTitleBarSystemMenu = false`。
 
-示例：
-
-```toml
-blockTitleBarSystemMenu = false
-```
-
-切换配置后建议重启游戏生效。
-
-- `blockTitleBarSystemMenu`
-  - `true`：阻止标题栏右键系统菜单，稳定性优先。
-  - `false`：保留系统菜单，并启用原生 `MNS_MODELESS` 兼容处理。
-
-旧版的 `keepActiveDuringSystemMenu` 配置已移除。窗口焦点消息现在始终交给 GLFW/Minecraft 正常处理，避免输入状态与实际窗口焦点不一致。
+`blockTitleBarSystemMenu` 适用于 Windows 系统菜单。设为 `true` 会阻止标题栏系统菜单。默认值 `false` 会保留菜单和原有样式，并启用 `MNS_MODELESS`。修改后请重启游戏。
 
 ## 构建
 
-Windows:
+在 Windows 上运行以下命令。
 
 ```powershell
-.\gradlew.bat build
+.\gradlew.bat buildAndCollect
 ```
 
-产物路径：
+在 macOS 上安装 Xcode Command Line Tools，再运行以下命令。
 
-`versions/xxx/build/libs/`
+```sh
+./gradlew buildAndCollect
+```
+
+在 macOS 上构建的 JAR 包含适用于 Apple Silicon 和 Intel 的 Cocoa 库。汇总的 JAR 位于 `build/libs/`。
 
 ## 使用
 
-1. 构建后将产物 JAR 放入客户端 `mods` 目录。
-2. 启动游戏，按需调整 `config/windowfix-client.toml`。
+1. 将对应 Minecraft 版本和模组加载器的 JAR 放入客户端的 `mods` 目录。使用 Fabric 时还需安装 Fabric API。
+2. 启动游戏，按需调整上面的配置。
 
 ## 日志关键字
 
-可在 `latest.log` 中搜索以下关键字确认行为：
+可在 `latest.log` 中搜索以下日志。
 
 - `Installed Win32 window hook for system menu freeze workaround.`
 - `Enabled MNS_MODELESS on system menu.`
+- `Enabled Cocoa tracking frame driver (30 FPS).`
 - `Enabled experimental macOS event wakeup`
 - `macOS client tick has stalled`（包含客户端线程栈）
 
 ## 已知限制
 
-- Windows系统下，原生兼容模式受系统环境和窗口管理行为影响，如仍出现卡住，建议切回 `blockTitleBarSystemMenu = true`。
+- 部分 Windows 环境下，打开原生系统菜单仍可能短暂卡顿。如果系统菜单持续引发卡顿，可设为 `blockTitleBarSystemMenu = true`。
