@@ -23,6 +23,7 @@
     "windowfix.mixins.json"
   ],
   "depends": {
-    "minecraft": "*"
+    "minecraft": "*",
+    "fabric-api": "*"
   }
 }
