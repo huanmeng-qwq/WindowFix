@@ -68,7 +68,7 @@ final class MacMenuDiagnostics {
         String[] records = drainNative();
         if (records.length > 0) state = records[0];
         for (int i = 1; i < records.length; i++) {
-            Windowfix.LOGGER.info("Cocoa menu tracking: {}", records[i]);
+            Windowfix.LOGGER.info("[WindowFix] Cocoa menu tracking: {}", records[i]);
         }
     }
 

@@ -147,7 +147,7 @@ public final class MacMessageFix {
     public static void endMainLoopPoll() {
         cocoaFrame = null;
         if (trackingFrames > 0) {
-            Windowfix.LOGGER.info("Cocoa tracking loop returned after {} frame updates.", trackingFrames);
+            Windowfix.LOGGER.info("[WindowFix] Cocoa tracking loop returned after {} frame updates.", trackingFrames);
         }
         pollThread = null;
     }
