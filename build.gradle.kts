@@ -18,33 +18,29 @@ tasks.jar {
     manifest.attributes["MixinConfigs"] = "windowfix.mixins.json"
 }
 
-// Compile the optional JNI observer on macOS and package it for the build host architecture.
+// Package both macOS architectures so the same JAR works on Apple Silicon and Intel.
 if (System.getProperty("os.name").lowercase().contains("mac")) {
-    val nativeArch = when (val arch = System.getProperty("os.arch")) {
-        "aarch64", "arm64" -> "arm64"
-        "amd64", "x86_64" -> "x86_64"
-        else -> error("Unsupported macOS architecture: $arch")
-    }
     val nativeResources = layout.buildDirectory.dir("generated/macNativeResources")
     val nativeLibrary = nativeResources.map {
-        it.file("windowfix/native/macos-$nativeArch/libwindowfix_menu.dylib")
+        it.file("windowfix/native/macos/libwindowfix_menu.dylib")
     }
     val compileMacMenuDiagnostics = tasks.register<Exec>("compileMacMenuDiagnostics") {
         val source = rootProject.file("src/main/native/macos/windowfix_menu.m")
         val javaHome = System.getProperty("java.home")
         inputs.file(source)
         inputs.property("javaHome", javaHome)
-        inputs.property("nativeArch", nativeArch)
         outputs.file(nativeLibrary)
         doFirst { nativeLibrary.get().asFile.parentFile.mkdirs() }
         commandLine("xcrun", "clang", "-dynamiclib", "-fobjc-arc", "-fblocks",
-            "-arch", nativeArch, "-mmacosx-version-min=11.0", "-framework", "Cocoa",
+            "-arch", "arm64", "-arch", "x86_64", "-mmacosx-version-min=11.0", "-framework", "Cocoa",
             "-I$javaHome/include", "-I$javaHome/include/darwin", source.absolutePath,
             "-o", nativeLibrary.get().asFile.absolutePath)
     }
     tasks.processResources {
         dependsOn(compileMacMenuDiagnostics)
-        from(nativeResources)
+        from(nativeResources) {
+            include("windowfix/native/macos/libwindowfix_menu.dylib")
+        }
     }
 }
 
