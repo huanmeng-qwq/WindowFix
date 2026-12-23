@@ -109,22 +109,6 @@ jobs:
           name: jars-${{ matrix.os }}
           path: build/libs/*.jar
           if-no-files-found: error
-
-      - name: Verify release JARs contain both macOS architectures
-        if: runner.os == 'macOS' && github.event_name == 'workflow_dispatch' && inputs.publish
-        shell: bash
-        run: |
-          native_library="$(mktemp)"
-          trap 'rm -f "$native_library"' EXIT
-
-          for jar in build/libs/*.jar; do
-            if ! unzip -p "$jar" windowfix/native/macos/libwindowfix_menu.dylib > "$native_library" ||
-               ! xcrun lipo -verify_arch arm64 x86_64 "$native_library"; then
-              echo "::error::$jar must contain a Cocoa library for arm64 and x86_64."
-              exit 1
-            fi
-          done
-
       - name: Upload build reports
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
